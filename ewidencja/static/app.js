@@ -221,7 +221,10 @@ const D = (label, name, val) => F(label, name, val, `type="date" max="${S.st.tod
 const opts = (list, cur) => list.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`; }).join("");
 const Sel = (label, name, list, cur, cls = "") => `<label class="${cls}">${label}<select name="${name}">${opts(list, cur)}</select></label>`;
 
-function saleForm(s) {
+const sellerField = () => (S.st.settings.seller_name ? "" : F("Twoje imię i nazwisko (na dokumencie)", "seller_name", "", "", "full"));
+const ksefOnly = (type) => type === "firm" && S.st.today >= S.st.ksef_from;
+
+function saleForm(s, wantDoc = "") {
   const clients = [...new Map(S.ledger.rows.filter((r) => r.client).map((r) => [r.client, r])).keys()];
   const titles = [...new Set(S.ledger.rows.map((r) => r.description))];
   dialog({
@@ -233,14 +236,23 @@ function saleForm(s) {
       ${Sel("Rodzaj klienta", "client_type", [["person", "Osoba prywatna"], ["firm", "Firma"]], s?.client_type)}
       <div class="full" id="firm" hidden><div class="form">${F("NIP klienta", "client_nip", s?.client_nip, `inputmode="numeric"`)}<p class="hint">Od 1.01.2027 fakturę dla firmy wystawia się w KSeF.</p></div></div>
       ${F("Adres klienta (tylko jeśli ma być na dokumencie)", "client_address", s?.client_address, "", "full")}
-      ${s ? "" : `<label class="check"><input type="checkbox" name="paid" checked> Zapłacono od razu</label>${Sel("Metoda", "method", S.st.methods)}`}
+      ${s ? "" : `<label class="check"><input type="checkbox" name="paid" checked> Zapłacono od razu</label>${Sel("Metoda", "method", S.st.methods)}
+        <div class="full" id="new-doc">${Sel("Dokument", "document", [["", "Bez dokumentu"], ["rachunek", "Wystaw rachunek"], ["faktura", "Wystaw fakturę (zwolnienie z VAT)"]], wantDoc)}</div>
+        <div class="full" id="seller" hidden>${sellerField()}</div>`}
       <label class="full">Uwagi<textarea name="note">${esc(s?.note)}</textarea></label></div>
       <datalist id="dl-c">${opts(clients)}</datalist><datalist id="dl-t">${opts(titles)}</datalist>`,
-    ready: (m) => { const t = $("[name=client_type]", m), f = () => { $("#firm", m).hidden = t.value !== "firm"; }; t.onchange = f; f(); },
+    ready: (m) => { const t = $("[name=client_type]", m), dc = $("[name=document]", m), f = () => {
+      $("#firm", m).hidden = t.value !== "firm";
+      if (s) return;
+      $("#new-doc", m).hidden = ksefOnly(t.value);
+      if (ksefOnly(t.value)) dc.value = "";
+      $("#seller", m).hidden = !dc.value;
+    }; t.onchange = f; if (dc) dc.onchange = f; f(); },
     onsubmit: async (o) => {
-      await api(s ? `/api/sales/${s.id}` : "/api/sales", { method: s ? "PUT" : "POST", json: o });
+      const r = await api(s ? `/api/sales/${s.id}` : "/api/sales", { method: s ? "PUT" : "POST", json: o });
       if (!s) S.year = +o.date.slice(0, 4);
-      return s ? "Poprawiono" : "Dodano sprzedaż";
+      if (o.document) S.card = { id: r.id };   // po zapisie otwórz kartę z przyciskiem druku
+      return s ? "Poprawiono" : o.document ? "Dodano sprzedaż i wystawiono dokument" : "Dodano sprzedaż";
     },
   });
 }
@@ -336,10 +348,11 @@ const cardActions = {
   void: () => dialog({ title: "Unieważnić sprzedaż?", submit: "Unieważnij", onsubmit: post(`/api/sales/${S.card.id}/void`, "Unieważniono"),
     body: `<div class="form">${F("Powód", "reason", "", "data-first", "full")}<p class="hint">Wpis zostanie w ewidencji przekreślony i przestanie się liczyć.</p></div>` }),
   doc: () => {
-    const firm = S.card.client_type === "firm", ksef = firm && S.st.today >= S.st.ksef_from;
+    const firm = S.card.client_type === "firm", ksef = ksefOnly(S.card.client_type);
     const kinds = [["rachunek", "Rachunek"], ["faktura", "Faktura (zwolnienie z VAT)"], ["ksef", "Numer faktury wystawionej w KSeF"]].filter(([k]) => (k === "ksef" ? firm : !ksef));
     dialog({ title: "Dokument", submit: ksef ? "Zapisz numer" : "Wystaw", onsubmit: post(`/api/sales/${S.card.id}/documents`, "Zapisano dokument"),
       body: `<div class="form">${Sel("Rodzaj", "kind", kinds)}${D("Data wystawienia", "issued", S.st.today)}<div class="full" id="ksef-no">${F("Numer KSeF", "number")}</div>
+        ${F("Nabywca", "client", S.card.client, "", "full")}${F("Adres nabywcy", "client_address", S.card.client_address, "", "full")}${ksef ? "" : sellerField()}
         <p class="hint">${ksef ? "Fakturę dla firmy wystaw w KSeF, a tutaj zapisz nadany numer. Do KSeF potrzebny jest NIP." : "Numer nada się automatycznie. Dane sprzedawcy pochodzą z Ustawień."}</p></div>`,
       ready: (m) => { const k = $("[name=kind]", m), f = () => { $("#ksef-no", m).hidden = k.value !== "ksef"; }; k.onchange = f; f(); } });
   },
@@ -353,7 +366,7 @@ $("#card").addEventListener("click", guard(async (e) => {
 $("#scrim").addEventListener("click", closeCard);
 
 // ------------------------------------------------------------------ help & events
-const KEYS = [["h t", "w dół, w górę"], ["Enter d", "otwórz"], ["e q", "zamknij kartę"], ["n", "dodaj sprzedaż (w Kosztach: koszt)"], ["[ ]", "poprzednia, następna zakładka"], ["/", "szukaj"], ["r", "wyczyść filtry"],
+const KEYS = [["h t", "w dół, w górę"], ["Enter d", "otwórz"], ["e q", "zamknij kartę"], ["n", "dodaj sprzedaż (w Kosztach: koszt, w Dokumentach: rachunek lub fakturę)"], ["[ ]", "poprzednia, następna zakładka"], ["/", "szukaj"], ["r", "wyczyść filtry"],
   ["b", "następny kwartał"], ["-", "tylko niezapłacone"], ["g", "początek listy"], ["w", "eksport CSV (na karcie: wystaw dokument)"], ["p", "karta: wpłata"], ["c", "karta: zwrot lub bonifikata"], ["i", "karta: popraw"], ["k", "karta: unieważnij"], ["?", "ta lista"]];
 const kbd = (k) => k.split(" ").map((x) => `<kbd>${esc(x)}</kbd>`).join(" ");
 function help() {
@@ -364,7 +377,18 @@ function renderKeys() {
     : [["h t", "ruch"], ["d", "otwórz"], ["n", "dodaj"], ["/", "szukaj"], ["b", "kwartał"], ["-", "niezapłacone"], ["w", "CSV"], ["[ ]", "zakładki"], ["?", "pomoc"]];
   $("#keys").innerHTML = k.map(([a, b]) => `<span>${kbd(a)} ${b}</span>`).join("");
 }
-const addNew = () => (S.tab === "costs" ? costForm() : saleForm());
+function pickSale() {
+  const rows = S.ledger.rows.filter((r) => r.type === "sale" && !r.voided_at && !r.docs).reverse();
+  dialog({ title: "Rachunek lub faktura", body: `<p class="muted" style="margin-top:0">Wybierz sprzedaż z ${S.year} r. albo dodaj nową.</p>
+      <button type="button" class="btn primary" data-pick="new">Nowa sprzedaż</button>
+      <div style="margin-top:10px">${rows.map((r) => `<div class="line"><span>${pl(r.date)}</span><span class="grow">${esc(r.description)}<span class="muted">${r.client ? `, ${esc(r.client)}` : ""}</span></span><b>${money(r.amount)}</b><button type="button" class="btn" data-pick="${r.sale_id}">Wystaw</button></div>`).join("") || `<p class="muted">Każda sprzedaż w tym roku ma już dokument.</p>`}</div>`,
+    ready: (m) => $$("[data-pick]", m).forEach((b) => b.addEventListener("click", guard(async () => {
+      modal.close();
+      if (b.dataset.pick === "new") return saleForm(null, "rachunek");
+      await openCard(+b.dataset.pick); cardActions.doc();
+    }))) });
+}
+const addNew = () => (S.tab === "costs" ? costForm() : S.tab === "docs" ? pickSale() : saleForm());
 function setQuarter(q) { S.quarter = q; $$("#sales-quarter button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.v === q)); sales.cursor = 0; renderSales(); }
 function setDue(v) { S.due = v; $$("#sales-due button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v)); sales.cursor = 0; renderSales(); }
 
@@ -375,6 +399,7 @@ $("#sales-q").oninput = renderSales;
 $("#costs-q").oninput = renderCosts;
 $("#year").onchange = guard((e) => { S.year = +e.target.value; e.target.blur(); return load(); });
 $("#btn-new").onclick = () => S.st && addNew();
+$("#docs-new").onclick = () => S.st && pickSale();
 $("#btn-settings").onclick = () => S.st && settingsForm();
 $("#btn-help").onclick = help;
 $("main").addEventListener("click", (e) => { if (e.target.closest("[data-new]")) addNew(); });

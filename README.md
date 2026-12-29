@@ -5,7 +5,7 @@ Python bez zewnętrznych bibliotek, baza SQLite, jeden użytkownik.
 
 - **Sprzedaż**: ewidencja z sumą narastającą, limit kwartalny, próg kasy fiskalnej, wpłaty, zwroty i bonifikaty
 - **Koszty** z dowodami zakupu i przypomnieniem o VAT-9M przy zagranicznych usługach
-- **Dokumenty**: rachunki i faktury bez VAT do druku lub PDF, numery faktur z KSeF
+- **Dokumenty**: rachunki i faktury bez VAT do druku lub PDF, numery faktur z KSeF; wystawiasz je w tej zakładce, przy nowej sprzedaży albo z jej karty
 - **Rok i PIT**: kwoty do PIT-36, szacunek podatku, CSV, wydruk ewidencji, kopia bazy
 - **Obowiązki**: lista kontrolna ze źródłami
 

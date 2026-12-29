@@ -235,6 +235,8 @@ class Store:
         id_ = self.insert("sales", row)
         if pay:
             self.insert("payments", {"sale_id": id_, **pay})
+        if obj.get("document"):
+            self.issue(id_, {"kind": obj["document"], "seller_name": obj.get("seller_name")})
         return id_
 
     def active_sale(self, id_):
@@ -431,6 +433,10 @@ class Store:
             raise Invalid("Wybierz rodzaj dokumentu.")
         if self.active_docs(sale_id):
             raise Invalid("Do tej sprzedaży jest już dokument. Anuluj go, żeby wystawić nowy.")
+        buyer = {k: text(obj, k, 200 if k == "client" else 300) for k in ("client", "client_address") if k in obj}
+        if buyer:                                    # dane nabywcy uzupełnione przy wystawianiu
+            self.update("sales", sale_id, buyer)
+            s.update(buyer)
         issued = day(obj.get("issued") or today(), "datę wystawienia")
         if issued < s["date"]:
             raise Invalid("Dokument nie może być wcześniejszy niż sprzedaż.")
@@ -448,9 +454,11 @@ class Store:
             seq = 1 + self.db.execute("SELECT COALESCE(MAX(seq),0) FROM documents WHERE kind=? AND year=?",
                                       (kind, int(issued[:4]))).fetchone()[0]
             number = f"{DOC_KINDS[kind]}/{seq}/{issued[:4]}"
+        if not self.settings()["seller_name"] and text(obj, "seller_name"):
+            self.save_settings({"seller_name": obj["seller_name"]})
         st = self.settings()
         if kind != "ksef" and not st["seller_name"]:
-            raise Invalid("Najpierw wpisz swoje imię i nazwisko w Ustawieniach.")
+            raise Invalid("Wpisz swoje imię i nazwisko – musi być na dokumencie.")
         snap = {"seller": {k: st[k] for k in ("seller_name", "seller_address", "seller_nip", "seller_contact",
                                               "seller_account")},
                 "sale": {k: s[k] for k in ("date", "description", "client", "client_type", "client_nip",

@@ -110,6 +110,16 @@ class StoreTest(unittest.TestCase):
         d2 = self.s.issue(i, {"kind": "rachunek", "issued": "2027-05-02"})
         self.assertEqual(self.s.one("documents", d2)["number"], "R/2/2027")
 
+    def test_sale_with_document(self):
+        i = self.sale("2027-05-01", "300", document="faktura", seller_name="Jan Test")
+        self.assertEqual(self.s.sale(i)["documents"][0]["number"], "F/1/2027")
+        self.assertEqual(self.s.settings()["seller_name"], "Jan Test")
+        j = self.sale("2027-05-02", "10", client="")
+        self.s.issue(j, {"kind": "rachunek", "client": "Ewa", "client_address": "Łódź"})
+        self.assertEqual(self.s.sale(j)["client"], "Ewa")
+        with self.assertRaises(Invalid):
+            self.sale("2027-05-02", "10", document="faktura", client_type="firm")
+
     def test_ksef(self):
         self.s.save_settings({"seller_name": "Jan Test"})
         a = self.sale("2026-12-10", "300", client_type="firm", client_nip="5260250274")
