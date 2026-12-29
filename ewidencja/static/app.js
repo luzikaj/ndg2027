@@ -119,7 +119,7 @@ function renderHero() {
   $("#hero").innerHTML = (q.limit == null
     ? `<div><div class="balance">${money(q.used)}<small>zł</small></div><div class="label">Sprzedaż, ${name}</div></div><p class="muted" style="margin:0">Limit kwartalny liczę od 2026 r., gdy znana jest płaca minimalna (Ustawienia).</p>`
     : `<div><div class="balance ${q.crossed ? "neg" : ""}">${money(Math.abs(q.left))}<small>zł</small></div><div class="label">${q.left < 0 ? "Ponad limit" : "Zostało do limitu"}, ${name}</div></div>
-       ${gauge(q.used, q.limit, "Sprzedaż w kwartale", q.crossed)}`) + gauge(k.used, k.limit, "Osoby prywatne, próg kasy", k.crossed);
+       ${gauge(q.used, q.limit, "Sprzedaż w kwartale", q.crossed)}`) + gauge(k.used, k.limit, "Osoby prywatne, próg kasy", k.crossed && k.other);
 }
 function renderSales() {
   renderHero();
@@ -226,12 +226,13 @@ const ksefOnly = (type) => type === "firm" && S.st.today >= S.st.ksef_from;
 
 function saleForm(s, wantDoc = "") {
   const clients = [...new Map(S.ledger.rows.filter((r) => r.client).map((r) => [r.client, r])).keys()];
-  const titles = [...new Set(S.ledger.rows.map((r) => r.description))];
+  const titles = [...new Set([...S.st.services, ...S.ledger.rows.map((r) => r.description)])];
   dialog({
     title: s ? "Popraw sprzedaż" : "Nowa sprzedaż", submit: "Zapisz",
     body: `<div class="form">${D("Data sprzedaży lub zaliczki", "date", s?.date || S.st.today)}
       ${F("Kwota (zł)", "amount", s ? plain(s.amount) : "", `inputmode="decimal" autocomplete="off" data-first`)}
       ${F("Co sprzedano", "description", s?.description, `list="dl-t" autocomplete="off"`, "full")}
+      <label class="check full"><input type="checkbox" name="goods" ${s?.goods ? "checked" : ""}> To towar, nie usługa (np. kamień, talizman)</label>
       ${F("Klient (nazwisko lub nazwa)", "client", s?.client, `list="dl-c" autocomplete="off"`)}
       ${Sel("Rodzaj klienta", "client_type", [["person", "Osoba prywatna"], ["firm", "Firma"]], s?.client_type)}
       <div class="full" id="firm" hidden><div class="form">${F("NIP klienta", "client_nip", s?.client_nip, `inputmode="numeric"`)}<p class="hint">Od 1.01.2027 fakturę dla firmy wystawia się w KSeF.</p></div></div>
@@ -316,7 +317,7 @@ async function openCard(id) {
   S.card = s;
   const doc = s.documents.find((d) => !d.cancelled_at);
   el.innerHTML = `<div class="card-head"><h1>${esc(s.description)}</h1><button class="btn ghost square close" data-a="close" aria-label="Zamknij (e)">✕</button>
-      <div class="card-meta"><span>${pl(s.date)}, ${esc(s.client) || "bez nazwy klienta"}${s.client_type === "firm" ? `, firma${s.client_nip ? ` (NIP ${s.client_nip})` : ""}` : ""}</span>${s.note ? `<span>${esc(s.note)}</span>` : ""}
+      <div class="card-meta"><span>${pl(s.date)}, ${esc(s.client) || "bez nazwy klienta"}${s.client_type === "firm" ? `, firma${s.client_nip ? ` (NIP ${s.client_nip})` : ""}` : ""}${s.goods ? ", towar" : ""}</span>${s.note ? `<span>${esc(s.note)}</span>` : ""}
       ${live ? "" : `<span class="neg">Unieważniona: ${esc(s.void_reason)}</span>`}</div></div>
     <div class="ledger-balance"><div class="balance">${money(s.amount - s.adjusted)}<small>zł</small></div><div class="balance-label">${s.adjusted ? `po korektach, pierwotnie ${money(s.amount)}` : "kwota sprzedaży"}</div>
       <div class="split"><div class="split-legend"><span>Zapłacono <b>${money(s.paid)}</b></span><span>Zostało <b class="${s.due > 0 ? "neg" : ""}">${money(s.due)}</b></span></div></div></div>

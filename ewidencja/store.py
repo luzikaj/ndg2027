@@ -18,6 +18,8 @@ except Exception:  # noqa: BLE001 – brak danych stref: czas lokalny systemu
     TZ = None
 
 METHODS = ("przelew", "BLIK", "karta", "gotówka", "inne")
+BANK_METHODS = ("przelew", "BLIK")   # zapłata przez bank: poz. 42 załącznika do rozporządzenia o kasach
+SERVICES = ("Portret numerologiczny", "Horoskop", "Konsultacja tarota")
 ADJ_KINDS = ("zwrot", "bonifikata", "skonto")
 DOC_KINDS = {"rachunek": "R", "faktura": "F", "ksef": "KSeF"}
 CATEGORIES = ("materiały i towary", "reklama", "programy i hosting", "sprzęt", "szkolenia i książki",
@@ -147,6 +149,9 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.executescript(SCHEMA)
+        if "goods" not in {r["name"] for r in self.db.execute("PRAGMA table_info(sales)")}:
+            self.db.execute("ALTER TABLE sales ADD COLUMN goods INTEGER NOT NULL DEFAULT 0")   # bazy z 0.1.0
+            self.db.commit()
 
     def close(self):
         self.db.close()
@@ -224,7 +229,7 @@ class Store:
                 "client": text(obj, "client", 200), "client_type": kind,
                 "client_nip": nip(obj.get("client_nip")) if kind == "firm" else "",
                 "client_address": text(obj, "client_address"), "amount": cents(obj.get("amount")),
-                "note": text(obj, "note", 1000)}
+                "goods": 1 if obj.get("goods") else 0, "note": text(obj, "note", 1000)}
 
     def add_sale(self, obj) -> int:
         row = self.sale_row(obj)
@@ -342,7 +347,7 @@ class Store:
             rows.append({**s, "type": "sale", "sale_id": s["id"], "counts": not s["voided_at"], "late": late,
                          "due": 0 if s["voided_at"] else s["amount"] - adj.get(s["id"], 0) - paid.get(s["id"], 0),
                          "docs": ", ".join(docs.get(s["id"], []))})
-        for a in self.all("""SELECT a.*, s.date sale_date, s.description, s.client, s.client_type FROM adjustments a
+        for a in self.all("""SELECT a.*, s.date sale_date, s.description, s.client, s.client_type, s.goods FROM adjustments a
                              JOIN sales s ON s.id=a.sale_id WHERE substr(a.date,1,4)=? AND s.voided_at IS NULL""", y):
             same = a["sale_date"][:4] == y and rules.quarter_of(a["sale_date"]) == rules.quarter_of(a["date"])
             rows.append({**a, "type": "adj", "amount": -a["amount"], "counts": True, "in_limit": same, "due": 0,
@@ -380,7 +385,14 @@ class Store:
                 total += r["amount"]
                 if total > limit and not crossed:
                     crossed = r["date"]
-        return {"limit": limit, "used": total, "crossed": crossed,
+        # sprzedaż osobom prywatnym bez zwolnienia „zapłata przez bank”: towary i usługi z zapłatą inną niż bankowa
+        marks = ",".join("?" * len(BANK_METHODS))
+        other = sum(r["amount"] for r in rows if r["counts"] and r["client_type"] == "person" and r["goods"])
+        other += sum(r["amount"] for r in rows if r["type"] == "sale" and r["counts"] and not r["goods"]
+                     and r["client_type"] == "person" and self.db.execute(
+                         f"SELECT 1 FROM payments WHERE sale_id=? AND amount>0 AND method NOT IN ({marks})",
+                         (r["id"], *BANK_METHODS)).fetchone())
+        return {"limit": limit, "used": total, "other": other, "crossed": crossed,
                 "required_from": rules.cash_register_from(crossed) if crossed else None}
 
     # ------------------------------------------------------------ koszty
@@ -528,8 +540,14 @@ class Store:
         for prev in (y - 1, y):
             k = self.cash_register(prev, rows if prev == y else None)
             if k["crossed"]:
-                add("bad", f"Próg kasy fiskalnej przekroczony {pl(k['crossed'])}",
-                    f"Bez innego zwolnienia kasa jest potrzebna od {pl(k['required_from'])}.")
+                if k["other"]:
+                    add("bad", f"Próg kasy fiskalnej przekroczony {pl(k['crossed'])}",
+                        f"Kasa jest potrzebna od {pl(k['required_from'])} przy towarach i usługach opłaconych inaczej niż "
+                        f"przelewem lub BLIK-iem. Takiej sprzedaży było {zl(k['other'])} zł.")
+                else:
+                    add("warn", f"Próg kasy fiskalnej przekroczony {pl(k['crossed'])}",
+                        f"Usługi opłacone w całości przelewem lub BLIK-iem są nadal zwolnione. Od {pl(k['required_from'])} "
+                        "nie przyjmuj gotówki bez kasy.")
             elif prev == y and k["used"] >= k["limit"] * 0.8:
                 add("warn", "Zbliża się próg kasy fiskalnej",
                     f"Sprzedaż osobom prywatnym: {zl(k['used'])} z {zl(k['limit'])} zł.")

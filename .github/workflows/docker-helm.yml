@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Wersja, np. 0.1.0 (tag obrazu i wersja chartu)"
+        description: "Wersja, np. 0.2.0 (tag obrazu i wersja chartu)"
         required: true
-        default: "0.1.0"
+        default: "0.2.0"
       push_chart:
         description: "Opublikuj też Helm chart (oci://ghcr.io/luzikaj/charts)"
         type: boolean

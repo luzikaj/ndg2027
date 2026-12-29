@@ -1,6 +1,6 @@
 # Ewidencja
 
-Aplikacja WWW do prowadzenia działalności nierejestrowanej w Polsce. Wygląd i klawisze jak w MT940 Viewer.
+Aplikacja WWW do prowadzenia działalności nierejestrowanej w Polsce, z regułami dla usług ezoterycznych. Wygląd i klawisze jak w MT940 Viewer.
 Python bez zewnętrznych bibliotek, baza SQLite, jeden użytkownik.
 
 - **Sprzedaż**: ewidencja z sumą narastającą, limit kwartalny, próg kasy fiskalnej, wpłaty, zwroty i bonifikaty

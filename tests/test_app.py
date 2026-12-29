@@ -97,6 +97,34 @@ class StoreTest(unittest.TestCase):
         self.assertEqual((r["used"], r["crossed"], r["required_from"]), (1002741, "2027-08-10", "2027-11-01"))
         self.assertEqual(rules.cash_register_from("2027-11-15"), "2028-02-01")
 
+    def test_bank_payments_exempt_from_register(self):
+        self.sale("2027-01-05", "11000", paid=True, method="BLIK")
+        self.sale("2027-04-05", "11000", paid=True, method="przelew")
+        with at("2027-04-10"):
+            k = self.s.cash_register(2027)
+            self.assertEqual((k["crossed"], k["other"]), ("2027-04-05", 0))
+            self.assertIn("nadal zwolnione", str(self.s.alerts()))
+            self.sale("2027-04-06", "50", paid=True, method="gotówka")
+            i = self.sale("2027-04-07", "80", paid=True, method="przelew", goods=True)
+            self.s.add_adjustment(i, {"date": "2027-04-08", "amount": "30", "kind": "zwrot"})
+            self.assertEqual(self.s.cash_register(2027)["other"], 10000)
+            self.assertIn("100,00", str(self.s.alerts()))
+
+    def test_upgrade_from_010(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.db")
+            old = sqlite3.connect(p)
+            old.executescript(store.SCHEMA)
+            old.execute("INSERT INTO sales(date,description,amount,created_at) VALUES('2027-01-02','x',100,'2027-01-02')")
+            old.commit()
+            old.close()
+            for _ in range(2):
+                s = Store(p)
+                self.assertEqual((s.ledger(2027)[0]["goods"], s.quarters(2027)[0]["used"]), (0, 100))
+                s.close()
+
     def test_documents(self):
         i = self.sale("2027-05-01", "300")
         with self.assertRaises(Invalid):

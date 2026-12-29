@@ -57,6 +57,10 @@ BIZ = "https://www.biznes.gov.pl/pl/portal/00115"
 KASA = "https://www.biznes.gov.pl/pl/portal/00243"
 IMPORT = ("https://www.ifirma.pl/blog/czy-rozliczac-import-uslug-z-faktur-od-facebooka-i-google"
           "-majac-dzialalnosc-nierejestrowana/")
+KASA_DU = "https://api.sejm.gov.pl/eli/acts/DU/2024/1902/text/O/D20241902.pdf"
+COACH = ("https://inforlex.pl/dok/tresc,FOB0000000000007616740,Interpretacja-indywidualna-z-dnia-30-czerwca-2026-r-"
+         "Dyrektor-Krajowej-Informacji-Skarbowej-sygn-0111-KDIB3-2-4012-376-2026-2-AR.html")
+WROZKA = "https://www.eporady24.pl/wrozenie-jako-dzialalnosc-gospodarcza,pytania,9,32,23585.html"
 KSEF = "https://www.ifirma.pl/blog/dzialalnosc-nierejestrowana-w-ksef-najwazniejsze-informacje/"
 
 # id, tytuł, opis, źródło, kto pilnuje: "app" = aplikacja liczy lub ostrzega, "you" = do odhaczenia
@@ -66,10 +70,14 @@ DUTIES = [
          "Okres zawieszenia firmy liczy się jak jej niewykonywanie.", BIZ, "you"),
         ("koncesja", "Działalność nie wymaga zezwolenia, koncesji ani wpisu do rejestru",
          "Nie może też być prowadzona w ramach spółki cywilnej.", BIZ, "you"),
-        ("vat-wyjatki", "Usługi i towary mieszczą się w zwolnieniu z VAT",
-         "Zwolnienie do 240 000 zł nie obejmuje m.in. usług prawniczych, doradczych i jubilerskich oraz "
-         "sprzedaży przez internet kosmetyków, elektroniki i AGD. Opisuj usługę tak, jak faktycznie wygląda, "
-         "a granicę z „doradztwem” potwierdź z księgową.", BIZ, "you"),
+        ("vat-wyjatki", "Usługi ezoteryczne opisane tak, żeby nie były doradztwem",
+         "Tarot, numerologia i horoskopy co do zasady mieszczą się w zwolnieniu z VAT do 240 000 zł. Doradztwo "
+         "(np. biznesowe, finansowe) jest z niego wyłączone. Skarbówka uznała w 2026 r., że coaching w działalności "
+         "nierejestrowanej nie jest doradztwem, ale wiążącą odpowiedź dla siebie daje tylko własna interpretacja.",
+         COACH, "you"),
+        ("opis-uslug", "Opis usług bez obietnic konkretnego efektu",
+         "Opisuj je jako interpretacyjne, rozrywkowe lub ezoteryczne. Ryzykowne są obietnice dotyczące zdrowia, "
+         "leczenia, pieniędzy, wygranej lub powrotu partnera.", WROZKA, "you"),
     ]),
     ("Na bieżąco", [
         ("ewidencja", "Ewidencja sprzedaży uzupełniana dzień po dniu",
@@ -77,16 +85,21 @@ DUTIES = [
          "Bez rzetelnej ewidencji urząd sam oszacuje sprzedaż.", BIZ, "app"),
         ("limit", "Limit kwartalny przychodu należnego",
          "225% płacy minimalnej: 10 813,50 zł w 2026 r. i 11 137,50 zł w 2027 r. "
-         "Po przekroczeniu masz 7 dni na wpis do CEIDG.", BIZ, "app"),
+         "Po przekroczeniu masz 7 dni na wpis do CEIDG. Dla wróżb, tarota i astrologii zwykle właściwy jest kod "
+         "PKD 96.99.Z.", BIZ, "app"),
         ("dokumenty", "Rachunek lub faktura na żądanie klienta",
          "Klient może o nie poprosić w ciągu 3 miesięcy od końca miesiąca sprzedaży lub zapłaty.", BIZ, "app"),
         ("ksef", "Faktury dla firm przez KSeF od 1 stycznia 2027 r.",
          "Do KSeF potrzebny jest NIP (zgłoszenie NIP-7, zwykle razem z VAT-R jako podatnik zwolniony). "
          "Urzędy różnie to traktowały, więc ustal to przed pierwszą sprzedażą dla firmy.", KSEF, "app"),
-        ("kasa", "Kasa fiskalna po 20 000 zł sprzedaży osobom prywatnym w roku",
-         "To mniej niż połowa rocznej sumy limitów kwartalnych, więc próg może przyjść pierwszy. Niektóre branże "
-         "potrzebują kasy od pierwszej sprzedaży. Osobne zwolnienie może objąć usługi opłacone w całości przez bank, "
-         "gdy z zapłaty wynika, czego dotyczy – potwierdź to dla swoich usług.", KASA, "app"),
+        ("kasa", "Kasa fiskalna: przyjmuj zapłatę przelewem lub BLIK-iem",
+         "Usługa opłacona w całości przez bank jest zwolniona z kasy bez względu na kwotę, gdy z ewidencji i dowodu "
+         "zapłaty wynika, czego dotyczy (poz. 42 załącznika). Proś o nazwę usługi w tytule. Gotówka i sprzedaż towarów "
+         "tego zwolnienia nie mają, więc liczy się próg 20 000 zł rocznie. Zwolnienia obowiązują do 31.12.2027.",
+         KASA_DU, "app"),
+        ("towary", "Kamienie, talizmany i biżuteria to towary",
+         "Zaznaczaj je w sprzedaży jako towar. Wyroby z metali szlachetnych mogą wymagać rejestracji do VAT i kasy od "
+         "pierwszej sprzedaży.", KASA_DU, "app"),
         ("import", "Reklamy Meta i Google oraz inne zagraniczne usługi",
          "To import usług: rejestracja do VAT-UE, deklaracja VAT-9M i zapłata 23% VAT do 25. dnia następnego "
          "miesiąca. Dotyczy to także osób zwolnionych z VAT.", IMPORT, "app"),

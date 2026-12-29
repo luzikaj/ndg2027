@@ -124,7 +124,7 @@ def make_handler(st: Store, username="", password=""):
                     return self.json({"today": store.today(), "version": __version__, "years": st.years(),
                                       "settings": st.settings(), "alerts": st.alerts(),
                                       "methods": store.METHODS, "categories": store.CATEGORIES,
-                                      "adj_kinds": store.ADJ_KINDS, "ksef_from": rules.KSEF_ALL_FROM})
+                                      "adj_kinds": store.ADJ_KINDS, "services": store.SERVICES, "ksef_from": rules.KSEF_ALL_FROM})
                 if path == "/api/ledger":
                     rows = st.ledger(year)
                     return self.json({"rows": rows, "quarters": st.quarters(year, rows),

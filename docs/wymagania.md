@@ -38,11 +38,27 @@ To nie jest porada podatkowa. Punkty z sekcji „Do potwierdzenia” warto omów
   umową zlecenia, a składki odprowadza zleceniodawca, bez względu na to, czy to firma, czy osoba fizyczna.
 - **Reklamacje**: przy sprzedaży towarów konsumentom od 2023 r. chodzi o niezgodność towaru z umową, a nie o rękojmię.
 
+## Usługi ezoteryczne
+
+- **Kasa**: rozporządzenie o zwolnieniach nie wymienia ich wśród usług, które zawsze wymagają kasy (§ 4). Usługa opłacona
+  w całości przez bank jest zwolniona bez względu na kwotę, jeśli z ewidencji i dowodu zapłaty wynika, czego dotyczyła
+  (poz. 42). Zwolnienie obowiązuje do 31.12.2027.
+  [Dz.U. 2024 poz. 1902](https://api.sejm.gov.pl/eli/acts/DU/2024/1902/text/O/D20241902.pdf).
+  Tak samo skarbówka odpowiedziała wróżce w 2020 r., jeszcze na podstawie poprzedniego rozporządzenia:
+  [0111-KDIB3-2.4012.755.2020.1.MN](https://www.prawo.pl/podatki/wrozka-nie-musi-miec-kasy-fiskalnej-ani-wystawiac-paragonow,504982.html).
+- **BLIK**: według pisma „Rachunkowość” jest zapłatą przez bank.
+  [Źródło](https://rachunkowosc.com.pl/uslugi-oplacone-przelewem-lub-blikiem-nie-musza-byc-ewidencjonowane-w-kasie-fiskalnej).
+  Kartę i „inne” aplikacja ostrożnie traktuje jak brak zwolnienia.
+- **Towary** (kamienie, talizmany) nie są objęte poz. 42. Wyroby z metali szlachetnych mogą nie mieć zwolnienia z VAT ani z kasy.
+- **VAT**: usługi wróżbiarskie co do zasady korzystają ze zwolnienia do 240 000 zł.
+  [Źródło](https://www.eporady24.pl/wrozenie-jako-dzialalnosc-gospodarcza,pytania,9,32,23585.html).
+  Coachingu w działalności nierejestrowanej KIS nie uznała za doradztwo (0111-KDIB3-2.4012.376.2026.2.AR, 30.06.2026).
+- **CEIDG po przekroczeniu limitu**: zwykle PKD 96.99.Z.
+
 ## Do potwierdzenia
 
 - ZUS przy usługach dla osób prywatnych: źródła komercyjne podają odmienne odczytania niż biznes.gov.pl.
-- Czy konkretna usługa nie zostanie uznana za doradztwo (wtedy nie ma zwolnienia z VAT i zwykle potrzebna jest kasa).
-- Zwolnienie z kasy dla usług opłaconych w całości przez bank i czy obejmuje BLIK.
+- Pewność w sprawie „doradztwa” daje tylko własna interpretacja indywidualna.
 - Adres sprzedawcy na fakturze: biznes.gov.pl w jednym miejscu go wymaga, w innym podaje, że wystarczy imię i nazwisko.
 
 ## Przyjęte zasady obliczeń
