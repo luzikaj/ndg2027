@@ -28,6 +28,16 @@ docker run -d --name ewidencja -p 127.0.0.1:8080:8080 -v ewidencja:/data \
   -e EWIDENCJA_PASSWORD='tu-swoje-haslo' ewidencja      # użytkownik: admin
 ```
 
+Docker Compose, czyli test lokalny przed klastrem (te same ograniczenia kontenera co w Helm):
+
+```bash
+cp .env.example .env              # wpisz hasło
+docker compose up --build -d      # http://127.0.0.1:8080
+docker compose ps                 # po chwili: healthy
+docker compose logs -f
+docker compose down               # dane zostają; "down -v" usuwa też bazę
+```
+
 Helm:
 
 ```bash

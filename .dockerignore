@@ -6,3 +6,6 @@ docs
 **/__pycache__
 *.db
 *.pyc
+.env
+.env.example
+docker-compose.yml
