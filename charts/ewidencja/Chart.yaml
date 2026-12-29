@@ -1,0 +1,10 @@
+apiVersion: v2
+name: ewidencja
+description: Ewidencja działalności nierejestrowanej – sprzedaż, limit kwartalny, koszty, rachunki, PIT-36
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/luzikaj/ndg2027
+sources:
+  - https://github.com/luzikaj/ndg2027
+keywords: [dzialalnosc-nierejestrowana, ewidencja, pit, sqlite]

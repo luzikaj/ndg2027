@@ -1,0 +1,23 @@
+Ewidencja jest zainstalowana.
+
+{{- if .Values.ingress.enabled }}
+Adres:
+{{- range .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}/
+{{- end }}
+{{- else }}
+Podgląd lokalny:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "ewidencja.fullname" . }} 8080:{{ .Values.service.port }}
+  potem otwórz http://127.0.0.1:8080/
+{{- end }}
+
+{{- if .Values.auth.enabled }}
+
+Logowanie: użytkownik "{{ .Values.auth.username }}", hasło:
+  kubectl -n {{ .Release.Namespace }} get secret {{ include "ewidencja.secretName" . }} -o jsonpath='{.data.{{ .Values.auth.passwordKey }}}' | base64 -d; echo
+{{- else }}
+
+UWAGA: logowanie jest wyłączone (auth.enabled=false). Nie wystawiaj tej strony poza zaufaną sieć.
+{{- end }}
+
+Baza SQLite leży na wolumenie {{ if .Values.persistence.enabled }}PVC {{ include "ewidencja.claimName" . }} (zostaje po helm uninstall){{ else }}emptyDir – ZNIKNIE przy restarcie poda{{ end }}.

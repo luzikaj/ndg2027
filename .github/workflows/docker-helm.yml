@@ -1,0 +1,65 @@
+name: Docker image + Helm chart
+
+# Tylko ręcznie: Actions → Docker image + Helm chart → Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Wersja, np. 0.1.0 (tag obrazu i wersja chartu)"
+        required: true
+        default: "0.1.0"
+      push_chart:
+        description: "Opublikuj też Helm chart (oci://ghcr.io/luzikaj/charts)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Tests
+        run: python -m unittest -v
+
+      - uses: azure/setup-helm@v4
+
+      - name: Lint chart
+        run: |
+          helm lint charts/ewidencja
+          helm template t charts/ewidencja --set ingress.enabled=true > /dev/null
+          helm template t charts/ewidencja --set auth.enabled=false --set persistence.enabled=false > /dev/null
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image (amd64 + arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/luzikaj/ndg2027:${{ inputs.version }}
+            ghcr.io/luzikaj/ndg2027:latest
+
+      - name: Package and push chart
+        if: inputs.push_chart
+        run: |
+          helm package charts/ewidencja --version "${{ inputs.version }}" --app-version "${{ inputs.version }}"
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "ewidencja-${{ inputs.version }}.tgz" oci://ghcr.io/luzikaj/charts

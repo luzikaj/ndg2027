@@ -1,0 +1,75 @@
+image:
+  repository: ghcr.io/luzikaj/ndg2027
+  # domyślnie appVersion z Chart.yaml
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Logowanie HTTP Basic. Dane finansowe – nie wyłączaj, jeśli strona jest dostępna z sieci.
+auth:
+  enabled: true
+  username: admin
+  # puste = losowe hasło, wygenerowane raz i zachowywane przy aktualizacjach (patrz NOTES)
+  password: ""
+  # użyj istniejącego Secretu zamiast tworzenia nowego
+  existingSecret: ""
+  usernameKey: username
+  passwordKey: password
+
+# Baza SQLite na trwałym wolumenie. SQLite = jedna replika (strategia Recreate).
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 1Gi
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+    # nginx.ingress.kubernetes.io/proxy-body-size: "11m"
+    # cert-manager.io/cluster-issuer: letsencrypt
+  hosts:
+    - host: ewidencja.example.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: ewidencja-tls
+  #    hosts: [ewidencja.example.local]
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+extraEnv: []
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

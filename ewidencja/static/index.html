@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Ewidencja</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="#/sales" aria-label="Ewidencja – start">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h5M13 18l3 3 5-7" stroke-linejoin="round"/></svg>
+      <span>Ewidencja</span>
+    </a>
+    <nav class="tabs" aria-label="Widoki">
+      <a href="#/sales" data-tab="sales">Sprzedaż</a>
+      <a href="#/costs" data-tab="costs">Koszty</a>
+      <a href="#/docs" data-tab="docs">Dokumenty</a>
+      <a href="#/year" data-tab="year">Rok i PIT</a>
+      <a href="#/duties" data-tab="duties">Obowiązki</a>
+    </nav>
+    <div class="bar-actions">
+      <select id="year" aria-label="Rok"></select>
+      <button class="btn primary" id="btn-new">Dodaj <kbd>n</kbd></button>
+      <button class="btn" id="btn-settings">Ustawienia</button>
+      <button class="btn ghost square" id="btn-help" title="Klawisze (?)" aria-label="Klawisze">?</button>
+    </div>
+  </header>
+  <div class="alerts" id="alerts" role="status"></div>
+
+  <main>
+    <section class="view" id="view-sales">
+      <div class="hero" id="hero"></div>
+      <div class="filters">
+        <input type="search" class="search" id="sales-q" placeholder="Szukaj w opisie, kliencie, dokumencie…" aria-label="Szukaj">
+        <span class="seg" id="sales-quarter" role="group" aria-label="Kwartał"></span>
+        <span class="seg" id="sales-due" role="group" aria-label="Zapłata"><button data-v="" aria-pressed="true">Wszystkie</button><button data-v="1" aria-pressed="false">Niezapłacone</button></span>
+        <span style="flex:1"></span>
+        <a class="btn ghost" id="sales-print" target="_blank" rel="noopener">Drukuj</a>
+        <a class="btn ghost" id="sales-csv" download>CSV</a>
+      </div>
+      <div class="table-wrap"><table class="ledger" id="sales-table"></table></div>
+    </section>
+    <section class="view" id="view-costs" hidden>
+      <div class="filters">
+        <input type="search" class="search" id="costs-q" placeholder="Szukaj kosztu…" aria-label="Szukaj">
+        <span class="muted" id="costs-sum"></span><span style="flex:1"></span>
+        <a class="btn ghost" id="costs-csv" download>CSV</a>
+      </div>
+      <div class="table-wrap"><table class="ledger" id="costs-table"></table></div>
+    </section>
+    <section class="view" id="view-docs" hidden>
+      <div class="files-head"><p class="muted">Dokument wystawiasz z karty sprzedaży. Numer nadaje się sam, a anulowany zostaje na liście.</p></div>
+      <div class="table-wrap"><table class="ledger" id="docs-table"></table></div>
+    </section>
+    <section class="view" id="view-year" hidden><div class="scroll"><div class="page" id="year-page"></div></div></section>
+    <section class="view" id="view-duties" hidden><div class="scroll"><div class="page" id="duties-page"></div></div></section>
+  </main>
+
+  <footer class="keys" id="keys"></footer>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer sale" id="card" aria-label="Karta sprzedaży" hidden></aside>
+  <dialog id="modal"></dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
